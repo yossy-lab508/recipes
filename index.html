@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ゆうはん帖</title>
+<title>夕飯何にする？</title>
+<meta name="apple-mobile-web-app-title" content="夕飯何にする？">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#F1F4F2;--surf:#FFFFFF;--ink:#1B2B33;--sub:#5F6F76;--line:#D6DEDB;--ai:#2E5A87;--aiink:#FFFFFF;--egg:#E8B93A;--bad:#B3392F;
@@ -24,7 +25,7 @@ label.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 4px}
 input[type=text],input[type=date],textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 textarea{min-height:84px;resize:vertical}
 .photo{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;width:100%;border:2px dashed var(--line);border-radius:14px;background:var(--surf) center/cover no-repeat;color:var(--sub);cursor:pointer;overflow:hidden}
-.photo input{position:absolute;opacity:0;width:1px;height:1px}
+.photo input{display:none}
 .row{display:flex;gap:10px;margin-top:18px}
 .btn{flex:1;font:inherit;font-size:16px;font-weight:700;border:0;border-radius:12px;padding:13px;cursor:pointer;background:var(--ai);color:var(--aiink)}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
@@ -52,7 +53,7 @@ textarea{min-height:84px;resize:vertical}
 </head>
 <body>
 <main>
-  <h1>ゆうはん帖</h1>
+  <h1>夕飯何にする？</h1>
   <p class="streak" id="streak"></p>
 
   <section id="v-rec">
@@ -60,6 +61,7 @@ textarea{min-height:84px;resize:vertical}
     <input type="date" id="date">
     <label class="f" for="file">写真</label>
     <label class="photo" id="photo"><span id="phtxt">タップして写真を選ぶ</span><input type="file" id="file" accept="image/*"></label>
+    <div style="margin-top:8px"><button class="fav" id="paste" type="button">📋 ペーストする</button></div>
     <label class="f" for="name">今日の夕飯</label>
     <input type="text" id="name" placeholder="例：鮭の塩焼き、味噌汁、ごはん" autocomplete="off">
     <label class="f" for="memo">メモ</label>
@@ -130,13 +132,22 @@ function setPhoto(){var p=$("photo");p.style.backgroundImage=img?"url("+img+")":
 function setFav(v){var b=$("fav");b.setAttribute("aria-pressed",v);b.textContent=(v?"★":"☆")+" お気に入り"}
 $("fav").onclick=function(){setFav($("fav").getAttribute("aria-pressed")!=="true")};
 $("date").onchange=function(){fillForm($("date").value||today())};
-$("file").onchange=function(ev){
-  var f=ev.target.files[0];if(!f)return;var u=URL.createObjectURL(f),im=new Image();
+function loadBlob(f){var u=URL.createObjectURL(f),im=new Image();
   im.onload=function(){var m=720,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");
     c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
     img=c.toDataURL("image/jpeg",0.75);URL.revokeObjectURL(u);setPhoto()};
-  im.onerror=function(){toast("画像を読み込めませんでした")};im.src=u;
+  im.onerror=function(){toast("画像を読み込めませんでした")};im.src=u}
+$("file").onchange=function(ev){var f=ev.target.files[0];if(f)loadBlob(f);ev.target.value=""};
+$("paste").onclick=function(){
+  if(!navigator.clipboard||!navigator.clipboard.read){toast("このブラウザでは貼り付けできません");return}
+  navigator.clipboard.read().then(function(items){
+    for(var i=0;i<items.length;i++){var t=items[i].types.filter(function(x){return x.indexOf("image/")===0})[0];
+      if(t){items[i].getType(t).then(loadBlob);return}}
+    toast("クリップボードに画像がありません");
+  }).catch(function(){toast("貼り付けできませんでした")});
 };
+document.addEventListener("paste",function(e){var g=e.target&&e.target.tagName;if(g==="INPUT"||g==="TEXTAREA")return;
+  var its=(e.clipboardData||{}).items||[];for(var i=0;i<its.length;i++){if(its[i].type.indexOf("image/")===0){loadBlob(its[i].getAsFile());e.preventDefault();return}}});
 $("save").onclick=function(){
   var n=$("name").value.trim();if(!n){toast("夕飯の名前を入れてください");$("name").focus();return}
   var d=$("date").value||today(),e=byDate(d);

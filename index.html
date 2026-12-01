@@ -61,11 +61,10 @@ textarea{min-height:84px;resize:vertical}
     <input type="date" id="date">
     <label class="f" for="file">写真</label>
     <label class="photo" id="photo"><span id="phtxt">タップして写真を選ぶ</span><input type="file" id="file" accept="image/*"></label>
-    <div style="margin-top:8px"><button class="fav" id="paste" type="button">📋 ペーストする</button></div>
     <label class="f" for="name">今日の夕飯</label>
     <input type="text" id="name" placeholder="例：鮭の塩焼き、味噌汁、ごはん" autocomplete="off">
     <label class="f" for="memo">メモ</label>
-    <textarea id="memo" placeholder="味つけ、感想、また作りたいかなど"></textarea>
+    <textarea id="memo"></textarea>
     <div style="margin-top:14px"><button class="fav" id="fav" aria-pressed="false">☆ お気に入り</button></div>
     <div class="row">
       <button class="btn danger" id="del" hidden>削除</button>
@@ -76,7 +75,6 @@ textarea{min-height:84px;resize:vertical}
   <section id="v-his" hidden></section>
 
   <section id="v-sug" hidden>
-    <p class="why" style="margin-top:0" id="sugTitle">今日は何をつくろうか</p>
     <div class="plate" id="plate"><div class="in"><div class="nm" id="snm"></div></div></div>
     <p class="why" id="swhy"></p>
     <div class="row">
@@ -138,15 +136,6 @@ function loadBlob(f){var u=URL.createObjectURL(f),im=new Image();
     img=c.toDataURL("image/jpeg",0.75);URL.revokeObjectURL(u);setPhoto()};
   im.onerror=function(){toast("画像を読み込めませんでした")};im.src=u}
 $("file").onchange=function(ev){var f=ev.target.files[0];if(f)loadBlob(f);ev.target.value=""};
-$("paste").onclick=function(){
-  if(!navigator.clipboard||!navigator.clipboard.read){toast("このブラウザでは貼り付けできません");return}
-  navigator.clipboard.read().then(function(items){
-    for(var i=0;i<items.length;i++){var t=items[i].types.filter(function(x){return x.indexOf("image/")===0})[0];
-      if(t){items[i].getType(t).then(loadBlob);return}}
-    toast("画像が見つかりません。メモ欄を長押しして「ペースト」も試してください",6000);
-  }).catch(function(){toast("うまくいかない時は、下のメモ欄を長押しして「ペースト」を選んでください",6000)});
-};
-document.addEventListener("paste",function(e){  var its=(e.clipboardData||{}).items||[];for(var i=0;i<its.length;i++){if(its[i].type.indexOf("image/")===0){loadBlob(its[i].getAsFile());e.preventDefault();return}}});
 $("save").onclick=function(){
   var n=$("name").value.trim();if(!n){toast("夕飯の名前を入れてください");$("name").focus();return}
   var d=$("date").value||today(),e=byDate(d);
@@ -179,7 +168,7 @@ function renderStreak(){
   var s=$("streak"),n=0,d=today();
   if(!byDate(d))d=shift(d,-1);
   while(byDate(d)){n++;d=shift(d,-1)}
-  s.textContent=entries.length?("記録 "+entries.length+" 日分"+(n>1?"・"+n+"日連続":"")):"毎日の夕飯を、写真つきでひとこと残そう";
+  s.textContent=entries.length?("記録 "+entries.length+" 日分"+(n>1?"・"+n+"日連続":"")):"";
 }
 function shift(s,k){var d=dt(s);d.setDate(d.getDate()+k);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 
@@ -203,7 +192,7 @@ function renderSug(){
   var c=pool[pi%pool.length];if(!c){$("snm").textContent="記録してみよう";$("swhy").textContent="";return}
   var p=$("plate");$("snm").textContent=c.name;
   p.style.backgroundImage=c.img?"url("+c.img+")":"none";p.classList.toggle("hasimg",!!c.img);
-  $("swhy").textContent=c.fresh?"まだ記録にない新メニューの提案":("最後に作ったのは"+c.ago+"日前"+(c.fav?"・お気に入り":""));
+  $("swhy").textContent=c.fresh?"":("最後に作ったのは"+c.ago+"日前"+(c.fav?"・お気に入り":""));
 }
 $("again").onclick=function(){pi++;renderSug()};
 $("adopt").onclick=function(){var c=pool[pi%pool.length];if(!c)return;fillForm(today());if(!$("name").value)$("name").value=c.name;if(c.img&&!img){}show("rec");toast("今日の夕飯に入れました。作ったら保存してね")};

@@ -111,7 +111,7 @@ function dt(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
 function days(a,b){return Math.round((dt(b)-dt(a))/864e5)}
 function fmt(s){var d=dt(s);return (d.getMonth()+1)+"/"+d.getDate()+"（"+WD[d.getDay()]+"）"}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function toast(m){var t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},2200)}
+function toast(m,ms){var t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},ms||2200)}
 function byDate(d){for(var i=0;i<entries.length;i++)if(entries[i].date===d)return entries[i];return null}
 
 /* tabs */
@@ -143,11 +143,10 @@ $("paste").onclick=function(){
   navigator.clipboard.read().then(function(items){
     for(var i=0;i<items.length;i++){var t=items[i].types.filter(function(x){return x.indexOf("image/")===0})[0];
       if(t){items[i].getType(t).then(loadBlob);return}}
-    toast("クリップボードに画像がありません");
-  }).catch(function(){toast("貼り付けできませんでした")});
+    toast("画像が見つかりません。メモ欄を長押しして「ペースト」も試してください",6000);
+  }).catch(function(){toast("うまくいかない時は、下のメモ欄を長押しして「ペースト」を選んでください",6000)});
 };
-document.addEventListener("paste",function(e){var g=e.target&&e.target.tagName;if(g==="INPUT"||g==="TEXTAREA")return;
-  var its=(e.clipboardData||{}).items||[];for(var i=0;i<its.length;i++){if(its[i].type.indexOf("image/")===0){loadBlob(its[i].getAsFile());e.preventDefault();return}}});
+document.addEventListener("paste",function(e){  var its=(e.clipboardData||{}).items||[];for(var i=0;i<its.length;i++){if(its[i].type.indexOf("image/")===0){loadBlob(its[i].getAsFile());e.preventDefault();return}}});
 $("save").onclick=function(){
   var n=$("name").value.trim();if(!n){toast("夕飯の名前を入れてください");$("name").focus();return}
   var d=$("date").value||today(),e=byDate(d);
